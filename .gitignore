@@ -29,4 +29,8 @@ web_modules/
 # dotenv environment variable files
 !.env.example
 
-config.bat
+
+# env files (secrets) - restored after malware removed the rule
+.env
+.env.*
+!.env.example
