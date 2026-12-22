@@ -8,7 +8,7 @@ import {
   getSingleOrder,
   getOrdersByStatus,
 } from "../controller/order.controller.js";
-import { protect } from "../middleware/auth.middleware.js";
+import { protect, isAdmin } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
@@ -23,10 +23,10 @@ router.get("/:id", protect, getSingleOrder);
 router.get(
   "/status/:status",
   protect,
-
+  isAdmin,
   getOrdersByStatus
 );
-router.put("/:id", protect, updateOrderStatus);
-router.delete("/:id", protect, deleteOrder);
+router.put("/:id", protect, isAdmin, updateOrderStatus);
+router.delete("/:id", protect, isAdmin, deleteOrder);
 
 export default router;

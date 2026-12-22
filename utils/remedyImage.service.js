@@ -2,7 +2,7 @@ import OpenAI from 'openai';
 import { RemedyImageCache } from '../model/remedyImageCache.model.js';
 import { uploadOnCloudinary } from './commonMethod.js';
 
-const IMAGE_MODEL = process.env.REMEDY_IMAGE_MODEL || 'gpt-image-1';
+const IMAGE_MODEL = process.env.REMEDY_IMAGE_MODEL || 'gpt-image-2';
 const IMAGE_SIZE = process.env.REMEDY_IMAGE_SIZE || '1024x1024';
 const IMAGE_CACHE_ENABLED = process.env.REMEDY_IMAGE_CACHE_ENABLED !== 'false';
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;

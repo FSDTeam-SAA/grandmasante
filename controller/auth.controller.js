@@ -43,6 +43,13 @@ const issueAppTokens = async (user) => {
 const generateSystemPassword = () =>
   `G-${crypto.randomBytes(24).toString("base64url")}!9aA`;
 
+// The registration token is returned to the client, so it must never hold the raw OTP.
+const hashRegistrationOtp = (otp, email) =>
+  crypto
+    .createHmac("sha256", process.env.OTP_SECRET || process.env.JWT_ACCESS_SECRET || "otp")
+    .update(`${String(otp).trim()}:${(email || "").toLowerCase().trim()}`)
+    .digest("hex");
+
 const buildRegistrationVerificationPayload = ({
   name,
   email,
@@ -104,7 +111,7 @@ export const register = catchAsync(async (req, res) => {
   const verificationToken = createToken(
     {
       ...verificationPayload,
-      otp,
+      otpHash: hashRegistrationOtp(otp, verificationPayload.email),
     },
     process.env.OTP_SECRET,
     process.env.OTP_EXPIRE,
@@ -386,7 +393,10 @@ export const verifyEmail = catchAsync(async (req, res) => {
       throw new AppError(httpStatus.BAD_REQUEST, "Email does not match");
     }
 
-    if (decodedRegistrationToken.otp !== otp) {
+    if (
+      decodedRegistrationToken.otpHash !==
+      hashRegistrationOtp(otp, decodedRegistrationToken.email)
+    ) {
       throw new AppError(httpStatus.BAD_REQUEST, "Invalid OTP");
     }
 

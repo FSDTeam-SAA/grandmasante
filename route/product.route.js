@@ -5,7 +5,7 @@ import {
   updateProduct,
   deleteProduct,
 } from "../controller/product.controller.js";
-import { protect } from "../middleware/auth.middleware.js";
+import { protect, isAdmin } from "../middleware/auth.middleware.js";
 import upload from "../middleware/multer.middleware.js";
 
 const router = express.Router();
@@ -14,8 +14,8 @@ const router = express.Router();
 router.get("/", getProducts);
 
 // Admin product management
-router.post("/", protect, upload.single("image"), addProduct);
-router.put("/:id", protect, upload.single("image"), updateProduct);
-router.delete("/:id", protect, deleteProduct);
+router.post("/", protect, isAdmin, upload.single("image"), addProduct);
+router.put("/:id", protect, isAdmin, upload.single("image"), updateProduct);
+router.delete("/:id", protect, isAdmin, deleteProduct);
 
 export default router;

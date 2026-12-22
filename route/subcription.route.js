@@ -8,7 +8,7 @@ import {
   createSubscriptionPayment,
   confirmSubscriptionPayment,
 } from "../controller/subcription.controller.js";
-import { protect } from "../middleware/auth.middleware.js";
+import { protect, isAdmin } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
@@ -16,10 +16,10 @@ const router = express.Router();
 router.get("/plans", getSubscriptionPlans);
 
 // Admin plan management
-router.get("/plans/admin", protect, getSubscriptionPlansAdmin);
-router.post("/plans", protect, addSubscriptionPlan);
-router.put("/plans/:id", protect, updateSubscriptionPlan);
-router.post("/plans/:id/toggle", protect, toggleSubscriptionPlan); // Body: {action: "active"|"delete"}
+router.get("/plans/admin", protect, isAdmin, getSubscriptionPlansAdmin);
+router.post("/plans", protect, isAdmin, addSubscriptionPlan);
+router.put("/plans/:id", protect, isAdmin, updateSubscriptionPlan);
+router.post("/plans/:id/toggle", protect, isAdmin, toggleSubscriptionPlan); // Body: {action: "active"|"delete"}
 
 // User subscription payment
 router.post("/create-payment", protect, createSubscriptionPayment); // Body: {planId}

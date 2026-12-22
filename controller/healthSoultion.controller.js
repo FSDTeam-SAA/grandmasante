@@ -14,7 +14,7 @@ import OpenAI from "openai";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 const HEALTH_AI_MODEL = process.env.HEALTH_AI_MODEL || "gpt-4.1";
-const HEALTH_PROMPT_VERSION = "v6";
+const HEALTH_PROMPT_VERSION = "v7";
 
 const HEALTH_OUTPUT_SCHEMA = {
   type: "object",
@@ -144,13 +144,16 @@ ACCURACY RULES (MUST FOLLOW):
 - Do not invent symptoms, diagnoses, lab results, medical history, or medication use.
 - Use standard condition names. Do not invent hybrid names like "headache with mild infection" or combine unrelated possibilities into one condition.
 
-CRITICAL LOCAL AVAILABILITY RULE (MUST FOLLOW):
-- The user’s country is: "${country}"
-- Recommend remedies ONLY using natural food, drink, rest, hydration, heat/steam, gargle, and simple home-care items commonly available in ${country}.
-- If an ingredient is not commonly available in ${country}, DO NOT suggest it.
-- If you are uncertain whether something is commonly available in ${country}, choose a more universal alternative (e.g., warm water, honey, salt, ginger, turmeric, lemon if commonly available).
-- Do NOT suggest exotic supplements, rare herbs, or branded products that may not exist locally.
-- Do NOT suggest anything illegal or unsafe.
+REMEDY QUALITY STANDARD (MOST IMPORTANT PART OF THE ANSWER):
+You are also an experienced traditional-medicine and phytotherapy practitioner who knows the healing plants, foods and grandmother's remedies used in "${country}" and its region.
+Users open this app because they want real, effective traditional remedies — NOT basic advice like "drink warm water", "rest", or "eat a light meal". Generic comfort tips are a failure.
+- Each remedy must be a real therapeutic preparation: a medicinal plant, leaf, bark, root, seed, spice, fruit or traditional food with a recognised, plausible action on THIS user's symptoms (e.g. anti-inflammatory, antispasmodic, expectorant, antiseptic, carminative, antipyretic, calming, digestive, wound-healing).
+- Prefer remedies traditionally used in ${country} and well documented in ethnobotany or phytotherapy. For Central/West Africa, think of plants such as moringa, neem, kinkeliba, bitter leaf (ndolè / Vernonia), lemongrass, guava leaves, papaya leaves, soursop leaves, hibiscus (bissap), baobab, ginger, garlic, onion, clove, African basil (Ocimum gratissimum), aloe vera, avocado leaves, mango leaves, eucalyptus, cinnamon, turmeric, honey, shea butter, palm kernel oil, cassava or plantain preparations — only when relevant to the symptoms. For other countries, use the equivalent plants and remedies commonly found there.
+- Make the remedies specific to the symptom pattern, the body zone, the age group and the sex. Two different symptom sets must not receive the same generic list.
+- Use combinations when tradition supports it (e.g. a decoction of two or three complementary plants), and vary the form: decoction, infusion, maceration, poultice, compress, steam inhalation with leaves, gargle, massage oil, bath, syrup made with honey or onion, medicinal food or juice.
+- At most ONE item may be a simple supportive measure (hydration, rest, positioning); every other item must be a real plant/food-based remedy.
+- Ingredients must be obtainable in ${country} (market, garden, kitchen, local herbalist). Do not suggest branded products, pharmacy supplements, essential-oil capsules, or rare imported herbs.
+- Do NOT suggest anything illegal, toxic or unsafe (e.g. no raw unknown barks, no kerosene, no alcohol for children, no plant known to be dangerous at the doses given).
 
 SAFETY RULES (MUST FOLLOW):
 - Do NOT diagnose. Provide possibilities only.
@@ -181,19 +184,18 @@ CONTENT RULES:
   - Prefer useful, common possibilities over a long list.
   - Names should be plain language where possible.
   - Rationale should be 2 short user-facing sentences tied to the user's exact symptom pattern.
-- naturalRemedies: 5-6 items.
-  - Every remedy MUST be feasible in ${country}.
-  - Natural Remedies MUST NOT include medicines, tablets, capsules, syrups, painkillers, antibiotics, antihistamines, decongestants, or supplements.
-  - Do NOT suggest paracetamol, acetaminophen, ibuprofen, aspirin, naproxen, cetirizine, antibiotics, ORS packets, vitamins, zinc, or branded products.
-  - Prefer everyday kitchen/home-care options such as warm water, ginger tea, honey-lemon water, salt-water gargle, steam inhalation, warm compress, rest, light meals, and homemade oral rehydration drink.
-  - Include exactly one short dosage/frequency tag only (e.g., "1 cup/day", "2-3 times/day", "15-20 min/day").
-  - Tags must NOT list ingredients such as "250 ml water", "10 g ginger", or "500 mg tablet".
-  - howToUse MUST be 1–3 short plain-English sentences (NO labels like "Ingredients:"/"Steps:", NO bullets, NO numbering).
-  - howToUse MUST describe the correct preparation or use for that exact remedy; do not copy a generic instruction from another remedy.
-  - Include exact measured quantities using metric units (g, ml, L) directly inside the sentence flow.
-  - Do not provide vague instructions like "some ginger" or "as needed".
-  - Include both ingredient amount and liquid amount where applicable (e.g., "10 g ginger", "250 ml (0.25 L) water"), plus basic time guidance.
-  - notes should mention key cautions (e.g., "Avoid if diabetic", "Not for infants").
+- naturalRemedies: 5-6 items, ordered from most effective/relevant to least.
+  - Follow the REMEDY QUALITY STANDARD above. Every remedy MUST be feasible in ${country}.
+  - name: the specific preparation, including the plant and form, e.g. "Lemongrass and guava leaf decoction", "Onion and honey cough syrup", "Warm ginger and castor oil compress". Never just "Warm water" or "Rest".
+  - Natural Remedies MUST NOT include pharmaceutical medicines, tablets, capsules, painkillers, antibiotics, antihistamines, decongestants, vitamins or supplements (paracetamol, ibuprofen, aspirin, cetirizine, ORS packets, zinc, branded products).
+  - tags: exactly one short dosage/frequency tag (e.g. "1 cup 3 times/day", "2-3 times/day", "15-20 min/day"). Tags must NOT list ingredients.
+  - howToUse: 3-5 plain sentences written as a recipe, without labels, bullets or numbering. It MUST contain:
+    1) the exact ingredients with metric quantities (g, ml, L) or clear local counts (e.g. "a handful (about 20 g) of fresh leaves", "3 cloves of garlic"),
+    2) the exact preparation (wash, crush, boil/simmer X minutes, steep X minutes covered, strain, cool...),
+    3) the dose, how often per day, when (before/after meals, at bedtime) and for how many days,
+    4) one short sentence explaining WHY it helps these symptoms (the active action of the plant).
+  - Adapt doses for the age group: reduce the dose for children (3-12) and avoid herbal teas, honey and strong plants for infants (0-2); for infants prefer safe measures (breastfeeding, gentle care) and recommend a doctor.
+  - notes: 1-2 sentences with the key cautions for THIS remedy (pregnancy, breastfeeding, children, diabetes, high blood pressure, blood thinners, allergies, maximum duration) and when to stop and see a doctor.
 - recommendedTests: exactly 3 items. Use practical, symptom-specific tests/checks for persistent, recurrent, unclear, or severe symptoms. Avoid unrelated exams/tests.
 - redFlags: 2–6 items, urgent symptoms needing doctor/ER.
   - Must be specific danger signs related to the user's symptoms (not generic advice).
@@ -202,7 +204,7 @@ CONTENT RULES:
 - emergencyAlert: either null or an object with title and message.
   - Use emergencyAlert only for true medical emergencies or very high-risk patterns such as heart attack, stroke, severe breathing trouble, anaphylaxis, severe trauma, or major bleeding.
   - The message must clearly say the condition is a medical emergency and not something that can be safely treated with natural remedies at home.
-  - Even when emergencyAlert is present, still include 3-5 naturalRemedies items, but they must be supportive care only and must not delay emergency treatment. Good examples are safe positioning, rest, loosening tight clothing, or avoiding food/drink when swallowing may be unsafe.
+  - Even when emergencyAlert is present, still include 3-5 naturalRemedies items, but they must be supportive care only and must not delay emergency treatment. Good examples are safe positioning, rest, loosening tight clothing, or avoiding food/drink when swallowing may be unsafe. In that emergency case only, the REMEDY QUALITY STANDARD does not apply.
 - disclaimer must clearly state this is AI guidance, not a diagnosis, and to consult a healthcare professional.
 `.trim();
 }
@@ -1468,6 +1470,18 @@ function normalizePossibleConditions(conditions, symptoms, language = "en") {
 
   const buildTwoLineRationale = (conditionName, rationale) => {
     const normalizedName = cleanText(conditionName).toLowerCase();
+    const isEnglish = language === "en";
+    if (!isEnglish) {
+      const frSentences = cleanRationale(rationale)
+        .split(/(?<=[.!?])\s+/)
+        .map((sentence) => cleanText(sentence))
+        .filter(Boolean);
+      const frFirst =
+        frSentences[0] || `${conditionName} peut correspondre aux symptômes signalés.`;
+      const frSecond =
+        frSentences[1] || "Surveillez les symptômes et consultez s'ils s'aggravent.";
+      return `${frFirst.replace(/[.]+$/, "")}. ${frSecond.replace(/[.]+$/, "")}.`;
+    }
 
     if (/fracture|broken bone/.test(normalizedName)) {
       return "A broken hand or injured area can mean a bone fracture after trauma. Pain, swelling, deformity, or trouble moving it make this more likely.";
@@ -2068,9 +2082,19 @@ function normalizeHowToUse(remedy) {
     .replace(/\s+/g, " ")
     .trim();
 
-  if (hasMetricQuantity(cleanedExisting)) return cleanedExisting;
+  if (hasMetricQuantity(cleanedExisting) || cleanedExisting.length >= 80) {
+    return cleanedExisting;
+  }
 
   return specific || buildFallbackHowToUse(remedy);
+}
+
+// Keep the AI's own dosage tag (already in the user's language) when it is a short
+// frequency, not an ingredient list; otherwise derive one from the text.
+function pickDosageTag(remedy) {
+  const aiTag = cleanText(Array.isArray(remedy?.tags) ? remedy.tags[0] : "");
+  if (aiTag && aiTag.length <= 40 && !hasMetricQuantity(aiTag)) return aiTag;
+  return extractDosageTag(remedy);
 }
 
 function extractDosageTag(remedy) {
@@ -2490,21 +2514,22 @@ function normalizeNaturalRemedies(remedies) {
   if (!Array.isArray(remedies)) return [];
 
   const nonNaturalPattern =
-    /\b(paracetamol|acetaminophen|ibuprofen|aspirin|naproxen|cetirizine|loratadine|antihistamine|decongestant|antibiotic|amoxicillin|azithromycin|tablet|capsule|pill|syrup|medicine|medication|drug|ors packet|oral rehydration salt packet|vitamin|zinc|supplement)\b/i;
+    /\b(paracetamol|acetaminophen|ibuprofen|aspirin|naproxen|cetirizine|loratadine|antihistamine|decongestant|antibiotic|amoxicillin|azithromycin|tablet|capsule|pill|ors packet|oral rehydration salt packet|vitamin|zinc|supplement)\b/i;
 
   return remedies
     .map((remedy) => {
       const name = cleanText(remedy?.name) || "Natural Remedy";
       const notes = cleanText(remedy?.notes);
       const howToUse = normalizeHowToUse({ ...remedy, name });
-      const combinedText = `${name} ${notes} ${howToUse}`;
+      // Only check what the user is told to take; notes may legitimately mention medicines as cautions.
+      const combinedText = `${name} ${howToUse}`;
 
       if (nonNaturalPattern.test(combinedText)) return null;
 
       return {
         ...remedy,
         name,
-        tags: [extractDosageTag({ ...remedy, name, howToUse })],
+        tags: [pickDosageTag({ ...remedy, name, howToUse })],
         notes,
         howToUse,
       };
@@ -2536,17 +2561,19 @@ function buildNaturalRemedies(remedies, symptoms, emergencyAlert = null, languag
     .map((s) => cleanText(s).toLowerCase())
     .join(" ");
   const namedDisease = getNamedDiseaseMatch(symptomText);
-  if (namedDisease && language === "en") {
+  const aiRemedies = normalizeNaturalRemedies(remedies);
+  if (namedDisease && language === "en" && aiRemedies.length < 3) {
     return normalizeNaturalRemedies(remedyFallbacksForSymptoms(symptoms, language)).slice(0, 6);
   }
   const symptomProfile = detectSymptomProfile(symptomText);
 
-  if (language !== "en" && Array.isArray(remedies) && remedies.length >= 3) {
-    return normalizeNaturalRemedies(remedies).slice(0, 6);
-  }
-
   if (symptomProfile === "cardiac_emergency" || symptomProfile === "stroke_emergency") {
     return normalizeNaturalRemedies(remedyFallbacksForSymptoms(symptoms, language)).slice(0, 5);
+  }
+
+  // The AI's detailed, symptom-specific remedies come first, in the AI's own order.
+  if (aiRemedies.length >= 3) {
+    return aiRemedies.slice(0, 6);
   }
 
   const seen = new Set();
@@ -2613,7 +2640,7 @@ export const createHealthSolution = catchAsync(async (req, res, next) => {
     // Call OpenAI
     const completion = await openai.chat.completions.create({
       model: HEALTH_AI_MODEL,
-      temperature: 0.2,
+      temperature: 0.4,
       response_format: {
         type: "json_schema",
         json_schema: {
@@ -2626,7 +2653,7 @@ export const createHealthSolution = catchAsync(async (req, res, next) => {
         {
           role: "system",
           content:
-            "You are a cautious medical triage assistant. Output only the requested JSON. Never diagnose. Calibrate confidence conservatively.",
+            "You are a cautious medical triage assistant and an expert in traditional African and natural plant medicine (phytotherapy). Output only the requested JSON. Never diagnose. Calibrate confidence conservatively. Natural remedies must be detailed, plant-based, locally available traditional preparations with exact quantities, preparation, dosage, duration and safety notes, never generic advice.",
         },
         { role: "user", content: prompt },
       ],
